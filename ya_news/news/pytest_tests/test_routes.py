@@ -25,9 +25,7 @@ def test_detail_available_for_anonymous(client, detail_url):
 
 @pytest.mark.parametrize('name', ['edit', 'delete'])
 def test_edit_delete_available_for_author(author_client, comment, name):
-    """
-    Автор может открыть страницы редактирования и удаления своего комментария.
-    """
+    """Автор может открыть страницы редактирования и удаления комментария."""
     # Arrange -- готовим страницу комментария
     url = reverse(f'news:{name}', args=[comment.pk])
 
