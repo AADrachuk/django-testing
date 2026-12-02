@@ -40,10 +40,7 @@ def test_edit_delete_available_for_author(author_client, comment, name):
 
 @pytest.mark.parametrize('name', ['edit', 'delete'])
 def test_anonymous_redirects_to_login(client, comment, name):
-    """
-    Неавторизованные пользователи перенаправляются на страницу входа
-    при попытке отредактировать комментарий.
-    """
+    """Неавторизованные пользователи перенаправляются на страницу входа."""
     # Arrange -- готовим страницу комментария
     url = reverse(f'news:{name}', args=[comment.pk])
 
@@ -59,9 +56,7 @@ def test_anonymous_redirects_to_login(client, comment, name):
 
 @pytest.mark.parametrize('name', ['edit', 'delete'])
 def test_reader_cannot_access_foreign_comment(reader_client, comment, name):
-    """
-    Читатель не может редактировать или удалять чужие комментарии.
-    """
+    """Читатель не может редактировать или удалять чужие комментарии."""
     # Arrange -- готовим страницу комментария
     url = reverse(f'news:{name}', args=[comment.pk])
 
@@ -73,10 +68,7 @@ def test_reader_cannot_access_foreign_comment(reader_client, comment, name):
 
 
 def test_auth_pages_available_for_anonymous(client):
-    """
-    Страницы регистрации, входа и выхода доступны неавторизованному
-    пользователю.
-    """
+    """Страницы доступны неавторизованному пользователю."""
     # Assert -- страница регистрации доступна
     assert client.get(reverse('users:signup')).status_code == 200
 

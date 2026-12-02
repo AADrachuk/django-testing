@@ -19,10 +19,7 @@ def test_home_available_for_anonymous(client):
 
 @pytest.mark.parametrize('url_fixture', ['list_url', 'success_url', 'add_url'])
 def test_auth_pages_available_for_user(client_user, url_fixture, request):
-    """
-    Список заметок, страница успеха и добавления заметки доступны
-    авторизованному пользователю.
-    """
+    """Страницы доступны авторизованному пользователю."""
     # Arrange -- готовим UTL для тестирования
     url = request.getfixturevalue(url_fixture)
 
@@ -67,10 +64,7 @@ def test_private_pages_forbidden_for_other_user(
 
 @pytest.mark.parametrize('url_fixture', PROTECTED_URLS)
 def test_anonymous_redirects_to_login(client, login_url, url_fixture, request):
-    """
-    Неавторизованный пользователь перенаправляется на страницу входа логин
-    при переходе на защищенные страницы.
-    """
+    """Неавторизованный пользователь перенаправляется на страницу входа."""
     # Arrange -- готовим URL страницы
     url = request.getfixturevalue(url_fixture)
 

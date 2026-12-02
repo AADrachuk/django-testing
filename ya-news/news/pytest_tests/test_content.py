@@ -1,4 +1,4 @@
-""""Тесты отображения списка новостей и комментариев."""
+"""Тесты отображения списка новостей и комментариев."""
 import datetime
 import pytest  # type: ignore
 from django.urls import reverse  # type: ignore
@@ -9,10 +9,7 @@ pytestmark = pytest.mark.django_db
 
 
 def make_news(index, days_offset=0):
-    """
-    Создаем новость с заголовками и датой, смещнной на количество дней,
-    указанных в days_offset.
-    """
+    """Создаем новость с заголовками и датой."""
     return News.objects.create(
         title=f'Новость {index}',
         text=f'Текст новости {index}',

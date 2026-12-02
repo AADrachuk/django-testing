@@ -1,4 +1,4 @@
-""""Тесты отображения списка заметок."""
+"""Тесты отображения списка заметок."""
 import pytest  # type: ignore
 
 pytestmark = pytest.mark.django_db
