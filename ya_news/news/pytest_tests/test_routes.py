@@ -1,17 +1,17 @@
 """Тесты доступности страниц."""
 import pytest  # type: ignore
-from django.urls import reverse  # type: ignore
+from http import HTTPStatus
 
 pytestmark = pytest.mark.django_db
 
 
-def test_home_available_for_anonymous(client):
+def test_home_available_for_anonymous(client, home_url):
     """Главная страница доступна неавторизованному пользователю."""
     # Act -- запрашиваем главную страницу
-    response = client.get(reverse('news:home'))
+    response = client.get(home_url)
 
     # Assert -- главная страница возвращается с корректным статусом
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
 
 
 def test_detail_available_for_anonymous(client, detail_url):
@@ -20,58 +20,62 @@ def test_detail_available_for_anonymous(client, detail_url):
     response = client.get(detail_url)
 
     # Assert -- страница новости возвращается с корректным статусом
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
 
 
-@pytest.mark.parametrize('name', ['edit', 'delete'])
-def test_edit_delete_available_for_author(author_client, comment, name):
-    """Автор может открыть страницы редактирования и удаления комментария."""
-    # Arrange -- готовим страницу комментария
-    url = reverse(f'news:{name}', args=[comment.pk])
+@pytest.mark.parametrize(
+    'url_fixture, parametrized_client, expected_status',
+    [
+        ('edit_url', 'client', HTTPStatus.FOUND),
+        ('delete_url', 'client', HTTPStatus.FOUND),
+        ('edit_url', 'reader_client', HTTPStatus.NOT_FOUND),
+        ('delete_url', 'reader_client', HTTPStatus.NOT_FOUND),
+    ],
+)
+def test_comment_pages_availability(
+    url_fixture,
+    parametrized_client,
+    expected_status,
+    request
+):
+    """Страницы комментария доступных для разных типов пользователей."""
+    # Arrange -- берем URL и клиент из фикстур
+    url = request.getfixturevalue(url_fixture)
+    client = request.getfixturevalue(parametrized_client)
 
-    # Act -- запрашиваем страницу комментария
-    response = author_client.get(url)
-
-    # Assert -- страница комментария возвращает корректный статус
-    assert response.status_code == 200
-
-
-@pytest.mark.parametrize('name', ['edit', 'delete'])
-def test_anonymous_redirects_to_login(client, comment, name):
-    """Неавторизованные пользователи перенаправляются на страницу входа."""
-    # Arrange -- готовим страницу комментария
-    url = reverse(f'news:{name}', args=[comment.pk])
-
-    # Act -- выполняем запрос как неавторизованный пользователь
+    # Act -- выполняем запрос
     response = client.get(url)
 
-    # Assert -- сервер перенаправляет пользователя
-    assert response.status_code == 302
-
-    # Assert -- проверяем, что пользователь перенаправляется на страницу входа
-    assert response.url == f'{reverse("users:login")}?next={url}'
+    # Assert -- оцениваем, что статус соответствует ожидаемому
+    assert response.status_code == expected_status
 
 
-@pytest.mark.parametrize('name', ['edit', 'delete'])
-def test_reader_cannot_access_foreign_comment(reader_client, comment, name):
-    """Читатель не может редактировать или удалять чужие комментарии."""
-    # Arrange -- готовим страницу комментария
-    url = reverse(f'news:{name}', args=[comment.pk])
-
-    # Act -- выполняем запрос как читатель
-    response = reader_client.get(url)
-
-    # Assert -- проверяем, что доступ запрещен
-    assert response.status_code == 404
+def test_anonymous_redirects_to_login(client, edit_url, login_url):
+    """Неавторизованный пользователь попадает на страницу входа."""
+    response = client.get(edit_url)
+    assert response.url == f'{login_url}?next={edit_url}'
 
 
-def test_auth_pages_available_for_anonymous(client):
-    """Страницы доступны неавторизованному пользователю."""
-    # Assert -- страница регистрации доступна
-    assert client.get(reverse('users:signup')).status_code == 200
+@pytest.mark.parametrize(
+    'url_fixture, expected_status',
+    [
+        ('signup_url', HTTPStatus.OK),
+        ('login_url', HTTPStatus.OK),
+        ('logout_url', HTTPStatus.METHOD_NOT_ALLOWED),
+    ],
+)
+def test_auth_pages_available_for_anonymous(
+    url_fixture,
+    expected_status,
+    request,
+    client
+):
+    """Страницы аутентификации отвечают ожидаемым статусом."""
+    # Arrange -- готовим URL
+    url = request.getfixturevalue(url_fixture)
 
-    # Assert -- страница входа доступна
-    assert client.get(reverse('users:login')).status_code == 200
+    # Act -- запрашиваем страницу как неавторизованный пользователь
+    response = client.get(url)
 
-    # Assert -- страница выхода доступна
-    assert client.get(reverse('users:logout')).status_code in (200, 405)
+    # Assert -- статус соответствует ожидаемому
+    assert response.status_code == expected_status

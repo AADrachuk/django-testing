@@ -1,5 +1,6 @@
 """Тесты доступности страниц."""
 import pytest  # type: ignore
+from http import HTTPStatus
 from django.urls import reverse  # type: ignore
 
 pytestmark = pytest.mark.django_db
@@ -14,7 +15,7 @@ def test_home_available_for_anonymous(client):
     response = client.get(reverse('notes:home'))
 
     # Assert -- оцениваем, что страница доступна
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
 
 
 @pytest.mark.parametrize('url_fixture', ['list_url', 'success_url', 'add_url'])
@@ -27,7 +28,7 @@ def test_auth_pages_available_for_user(client_user, url_fixture, request):
     response = client_user.get(url)
 
     # Assert -- оцениваем, что страница доступна
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
 
 
 @pytest.mark.parametrize('url_fixture',
@@ -41,7 +42,7 @@ def test_private_pages_only_for_author(author_client, url_fixture, request):
     response = author_client.get(url)
 
     # Assert -- оцениваем, что страница доступна
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
 
 
 @pytest.mark.parametrize('url_fixture',
@@ -59,7 +60,7 @@ def test_private_pages_forbidden_for_other_user(
     response = not_author_client.get(url)
 
     # Assert -- оцениваем, что страница не доступна пользователю
-    assert response.status_code == 404
+    assert response.status_code == HTTPStatus.NOT_FOUND
 
 
 @pytest.mark.parametrize('url_fixture', PROTECTED_URLS)
@@ -72,7 +73,7 @@ def test_anonymous_redirects_to_login(client, login_url, url_fixture, request):
     response = client.get(url)
 
     # Assert -- оцениваем, что происходит переадрессация
-    assert response.status_code == 302
+    assert response.status_code == HTTPStatus.FOUND
 
     # Assert -- оцениваем, что пользователь перенаправляется на страницу входа
     assert response.url == f'{login_url}?next={url}'

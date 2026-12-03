@@ -1,6 +1,6 @@
-from pathlib import Path
+from pathlib import Path  # type: ignore
 
-from django.urls import reverse_lazy
+from django.urls import reverse_lazy  # type: ignore
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -59,7 +59,7 @@ DATABASES = {
 }
 
 
-AUTH_PASSWORD_VALIDATORS = []
+AUTH_PASSWORD_VALIDATORS = []  # type: ignore
 
 
 LANGUAGE_CODE = 'ru'

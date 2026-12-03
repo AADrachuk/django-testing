@@ -1,81 +1,46 @@
 """Тесты отображения списка новостей и комментариев."""
-import datetime
 import pytest  # type: ignore
-from django.urls import reverse  # type: ignore
-from django.utils import timezone  # type: ignore
-from news.models import Comment, News
+
+from django.conf import settings  # type: ignore
+
+from news.forms import CommentForm
 
 pytestmark = pytest.mark.django_db
 
 
-def make_news(index, days_offset=0):
-    """Создаем новость с заголовками и датой."""
-    return News.objects.create(
-        title=f'Новость {index}',
-        text=f'Текст новости {index}',
-        date=datetime.date.today() - datetime.timedelta(days=days_offset),
-    )
-
-
-def test_no_more_than_10_news_on_home(client):
-    """На главной странице отображается не более 10 новостей."""
-    # Arrange -- циклом создаем список с 15 новостями
-    for i in range(15):
-        make_news(i, days_offset=i)
-
+def test_no_more_than_news_count_on_home(client, news_list, home_url):
+    """На главной странице столько новостей, сколько в настройках."""
     # Act -- делаем запрос к главной странице
-    response = client.get(reverse('news:home'))
+    response = client.get(home_url)
 
-    # Assert -- оцениваем что на главной не более 10 новостей
+    # Assert -- новостей ровно столько, сколько разрешает срез в настройках
     object_list = response.context['object_list']
-    assert len(object_list) <= 10
+    assert object_list.count() == settings.NEWS_COUNT_ON_HOME_PAGE
 
 
-def test_news_sorted_newest_first(client):
-    """Новости на главной страницы отсортированы от новых к старым."""
-    # Arrange -- циклом готовим список новостей с разными датами
-    dates = [10, 2, 5, 1, 7]
-    for i, offset in enumerate(dates):
-        make_news(i, days_offset=offset)
-
+def test_news_sorted_newest_first(client, news_list, home_url):
+    """Новости на главной странице отсортированы от новых к старым."""
     # Act -- запрашиваем главную страницу
-    response = client.get(reverse('news:home'))
+    response = client.get(home_url)
 
-    # Assert -- оцениваем, что новости на отсортированы корректно
+    # Assert -- новости идут от новых к старым
     object_list = response.context['object_list']
     dates_on_page = [item.date for item in object_list]
     assert dates_on_page == sorted(dates_on_page, reverse=True)
 
 
-def test_comments_chronological_order(client, news, author):
+def test_comments_chronological_order(client, comments, detail_url):
     """Комментарии на странице новости отображаются от старых к новым."""
-    # Arrange -- готовим перечень из 3 комментариев с разницей в 2 минуты
-    comments = []
-    for i in range(3):
-        comments.append(Comment.objects.create(
-            news=news,
-            author=author,
-            text=f'Комментарий {i}')
-        )
+    # Act -- выполняем запрос к странице новости
+    response = client.get(detail_url)
+    rendered = response.content.decode(response.charset)
 
-    base = timezone.now() - datetime.timedelta(minutes=2)
-    for i, comment in enumerate(comments):
-        Comment.objects.filter(pk=comment.pk).update(
-            created=base + datetime.timedelta(minutes=i)
-        )
-
-    # Act -- выполняем запрос к новости и списку комментариев
-    response = client.get(reverse('news:detail', args=[news.pk]))
-
-    comments_ctx = (
-        response.context.get('comment_list')
-        or response.context.get('comments')
-        or []
+    # Assert -- комментарии идут от старых к новым
+    positions = [rendered.find(comment.text) for comment in comments]
+    assert all(
+        current < next_
+        for current, next_ in zip(positions, positions[1:])
     )
-
-    # Assert -- оцениваем, что комментарии корректно отсортированы
-    created_values = [comment.created for comment in comments_ctx]
-    assert created_values == sorted(created_values)
 
 
 def test_comment_form_not_available_for_anonymous(client, detail_url):
@@ -92,5 +57,5 @@ def test_comment_form_available_for_user(author_client, detail_url):
     # Act -- запрашиваем форму как авторизованный пользователь
     response = author_client.get(detail_url)
 
-    # Assert -- форма доступна пользователю
-    assert 'form' in response.context
+    # Assert -- форма комментария доступна пользователю
+    assert isinstance(response.context['form'], CommentForm)
