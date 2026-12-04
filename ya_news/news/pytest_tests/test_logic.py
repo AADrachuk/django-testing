@@ -1,7 +1,6 @@
 """Тесты логики работы приложения."""
-import pytest  # type: ignore
-from django.urls import reverse  # type: ignore
 from http import HTTPStatus
+import pytest  # type: ignore
 
 from conftest import TEST_COMMENT_TEXT, SUCCESS_TEXT  # type: ignore
 from news.forms import BAD_WORDS, WARNING
@@ -39,6 +38,9 @@ def test_user_can_post_comment(author_client, detail_url, author, news):
     # Assert -- редирект на страницу новости с якорем
     assert response.status_code == HTTPStatus.FOUND
     assert response.url == f'{detail_url}#comments'
+
+    # Assert -- оцениваем, что в БД один комментарий
+    assert Comment.objects.count() == 1
 
     # Assert -- оцениваем, что комментарий создан
     new_comment = Comment.objects.get()
@@ -78,12 +80,12 @@ def test_bad_word_rejected(author_client, detail_url):
 def test_author_can_edit_own_comment(
         author_client,
         comment,
-        comment_url,
+        edit_url,
         detail_url
 ):
     """Автор комментария может его редактировать."""
     # Act -- отправляем обновленный комментарий
-    response = author_client.post(comment_url, {'text': SUCCESS_TEXT})
+    response = author_client.post(edit_url, {'text': SUCCESS_TEXT})
 
     # Assert -- получен статус редиректа
     assert response.status_code == HTTPStatus.FOUND
@@ -100,10 +102,13 @@ def test_author_can_edit_own_comment(
     assert db_comment.news == comment.news
 
 
-def test_author_can_delete_own_comment(author_client, comment, detail_url):
+def test_author_can_delete_own_comment(
+        author_client,
+        comment,
+        delete_url,
+        detail_url
+):
     """Автор комментария может его удалить."""
-    # Arrange -- готовим комментарий для удаление
-    delete_url = reverse('news:delete', args=[comment.pk])
 
     # Act -- удаляем комментарий
     response = author_client.post(delete_url)
@@ -112,7 +117,7 @@ def test_author_can_delete_own_comment(author_client, comment, detail_url):
     assert not Comment.objects.filter(pk=comment.pk).exists()
 
     # Assert -- получен корректный статус
-    assert response.status_code == 302
+    assert response.status_code == HTTPStatus.FOUND
 
     # Assert -- редирект ведет на страницу новости
     assert response.url.startswith(detail_url)

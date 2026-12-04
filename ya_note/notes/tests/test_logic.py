@@ -1,123 +1,168 @@
 """Тесты логики работы приложения."""
-import pytest  # type: ignore
+from http import HTTPStatus
+
 from pytils.translit import slugify  # type: ignore
 
 from notes.models import Note
+from tests.base import (  # type: ignore
+    AuthorClientTestCase,
+    BaseNoteTestCase,
+    NotAuthorClientTestCase,
+)
 
-pytestmark = pytest.mark.django_db
-
-
-def test_user_can_create_note(author_client, form_data, add_url):
-    """Авторизованный пользователь может создать заметку."""
-    # Arrange -- считаем количество заметок до создания новой заметки
-    notes_count_before = Note.objects.count()
-
-    # Act -- публикуем заметку от автора
-    response = author_client.post(add_url, data=form_data)
-
-    # Assert -- оцениваем, что заметка создана
-    assert response.status_code == 302
-    assert Note.objects.count() == notes_count_before + 1
-    created = Note.objects.get(slug=form_data['slug'])
-    assert created.title == form_data['title']
-    assert created.text == form_data['text']
+NEW_NOTE_TEXT = 'Скорректированная заметка'
+NEW_NOTE_TITLE = 'Новая заметка'
 
 
-def test_anonymous_cannot_create_note(client, form_data, add_url):
-    """Неавторизованный пользователь не может создать заметку."""
-    # Arrange -- считаем количество заметок до создания новой заметки
-    notes_count_before = Note.objects.count()
+class NoteLogicTestCase(AuthorClientTestCase):
+    """Базовый класс логики."""
 
-    # Act -- публикуем заметку от неавторизованного пользователя
-    response = client.post(add_url, data=form_data)
-
-    # Assert -- оцениваем, что заметка не создана
-    assert response.status_code == 302
-    assert Note.objects.count() == notes_count_before
-
-
-def test_duplicate_slug_not_allowed(author_client, form_data, note, add_url):
-    """Нельзя создать две заметки с одинаковым slug."""
-    # Arrange -- готовим форму с занятым slug
-    form_data['slug'] = note.slug
-
-    # Act -- отправляем форму с повторяющимся slug
-    response = author_client.post(add_url, data=form_data)
-
-    # Assert -- оцениваем, что заметка не создана
-    assert response.status_code == 200
-    assert 'slug' in response.context['form'].errors
-    assert Note.objects.count() == 1
+    def setUp(self):
+        super().setUp()
+        # создаем новый словарь для теста
+        self.form_data = {
+            'title': 'Новая заметка',
+            'text': 'Новый текст',
+            'slug': 'zametka-new',
+        }
 
 
-def test_slug_is_generated_automatically(author_client, form_data, add_url):
-    """Slug формируется автоматически, если slug не заполнен в форме."""
-    # Arrange -- убираем slug из формы и берем только текстовый заголовок
-    form_data['slug'] = ''
-    form_data['title'] = 'Осенние заметки'
-    expected_slug = slugify(form_data['title'])
+class TestCreateNote(NoteLogicTestCase):
+    """Создание заметки."""
 
-    # Act -- публикуем заметку
-    response = author_client.post(add_url, data=form_data)
+    def test_user_can_create_note(self):
+        """Авторизованный пользователь может создать заметку."""
+        # Arrange -- считаем количество заметок до создания
+        notes_count_before = Note.objects.count()
 
-    # Assert -- оцениваем, что slug сгенерирован автоматически
-    assert response.status_code in (200, 302)
-    created = Note.objects.get(title=form_data['title'])
-    assert created.slug == expected_slug
+        # Act -- публикуем заметку от автора
+        response = self.client.post(self.add_url, data=self.form_data)
 
-
-def test_author_can_edit_own_note(author_client, note, form_data, edit_url):
-    """Автор может редактировать свою заметку."""
-    # Arrange -- готовим форму
-    form_data['text'] = 'Скорректированная заметка'
-
-    # Act -- отправляем форму редактирования
-    response = author_client.post(edit_url, data=form_data)
-
-    # Assert -- оцениваем, что заметка отредаетирована
-    assert response.status_code in (200, 302)
-    note.refresh_from_db()
-    assert note.text == form_data['text']
+        # Assert -- оцениваем, что заметка создана с нужными полями
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+        self.assertEqual(Note.objects.count(), notes_count_before + 1)
+        created = Note.objects.get(slug=self.form_data['slug'])
+        self.assertEqual(created.title, self.form_data['title'])
+        self.assertEqual(created.text, self.form_data['text'])
 
 
-def test_author_can_delete_own_note(author_client, delete_url, note):
-    """Автор может удалить свою заметку."""
-    # Act -- отправляем запрос на удаление заметки
-    response = author_client.post(delete_url)
+class TestAnonymousCreateNote(BaseNoteTestCase):
+    """Попытка создания заметки анонимом."""
 
-    # Assert -- оцениваем, что заметка удалена
-    assert response.status_code in (200, 302)
-    assert not Note.objects.filter(pk=note.pk).exists()
+    def test_anonymous_cannot_create_note(self):
+        """Неавторизованный пользователь не может создать заметку."""
+        # Arrange -- считаем количество заметок до теста
+        notes_count_before = Note.objects.count()
+        form_data = {
+            'title': 'Новая заметка',
+            'text': 'Новый текст',
+            'slug': 'zametka-new',
+        }
 
+        # Act -- отправляем форму от неавторизованного пользователя
+        response = self.client.post(self.add_url, data=form_data)
 
-@pytest.mark.parametrize('url_fixture, new_data', [
-    ('edit_url', {'title': 'Взлом', 'text': 'Чужой текст', 'slug': 'chuzhoy'}),
-])
-def test_not_author_cannot_edit_foreign_note(not_author_client, note,
-                                             url_fixture, new_data, request):
-    """Другой пользователь не может редактировать чужую заметку."""
-    # Arrange -- готовим URL и исходные данные чужой заметки
-    url = request.getfixturevalue(url_fixture)
-    original = {'title': note.title, 'text': note.text}
-
-    # Act -- отправляем запрос на редактирование чужой заметки
-    response = not_author_client.post(url, data=new_data)
-
-    # Assert -- оцениваем, что заметка не изменилась
-    assert response.status_code == 404
-    note.refresh_from_db()
-    assert note.title == original['title']
-    assert note.text == original['text']
+        # Assert -- оцениваем, что заметка не создана
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+        self.assertEqual(Note.objects.count(), notes_count_before)
 
 
-def test_not_author_cannot_delete_foreign_note(
-        not_author_client,
-        delete_url,
-        note):
-    """Пользователь не может удалить чужую заметку."""
-    # Act -- отправляем запрос на удаление чужой заметки
-    response = not_author_client.post(delete_url)
+class TestDuplicateSlug(NoteLogicTestCase):
+    """Дубликаты slug."""
 
-    # Assert -- оцениваем, что заметка не удалена
-    assert response.status_code == 404
-    assert Note.objects.filter(pk=note.pk).exists()
+    def test_duplicate_slug_not_allowed(self):
+        """Нельзя создать две заметки с одинаковым slug."""
+        # Arrange -- готовим форму с занятым slug
+        self.form_data['slug'] = self.note.slug
+
+        # Act -- отправляем форму с повторяющимся slug
+        response = self.client.post(self.add_url, data=self.form_data)
+
+        # Assert -- оцениваем, что форма вернулась с ошибкой без новой заметки
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertIn('slug', response.context['form'].errors)
+        self.assertEqual(Note.objects.count(), 1)
+
+
+class TestSlugGeneration(NoteLogicTestCase):
+    """Автогенерация slug."""
+
+    def test_slug_is_generated_automatically(self):
+        """Slug формируется автоматически, если не заполнен в форме."""
+        # Arrange -- готовим пустой slug и текстовый заголовок
+        self.form_data['slug'] = ''
+        self.form_data['title'] = NEW_NOTE_TITLE
+        expected_slug = slugify(self.form_data['title'])
+
+        # Act -- публикуем заметку
+        response = self.client.post(self.add_url, data=self.form_data)
+
+        # Assert -- оцениваем, что slug сгенерирован автоматически
+        self.assertIn(response.status_code,
+                      (HTTPStatus.OK, HTTPStatus.FOUND))
+        created = Note.objects.get(title=self.form_data['title'])
+        self.assertEqual(created.slug, expected_slug)
+
+
+class TestEditOwnNote(NoteLogicTestCase):
+    """Редактирование своей заметки."""
+
+    def test_author_can_edit_own_note(self):
+        """Автор может редактировать свою заметку."""
+        # Arrange -- готовим скорректированный текст
+        self.form_data['text'] = NEW_NOTE_TEXT
+
+        # Act -- отправляем форму редактирования
+        response = self.client.post(self.edit_url, data=self.form_data)
+
+        # Assert -- оцениваем, что заметка отредактирована
+        self.assertIn(response.status_code,
+                      (HTTPStatus.OK, HTTPStatus.FOUND))
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.text, self.form_data['text'])
+
+
+class TestDeleteOwnNote(NoteLogicTestCase):
+    """Удаление своей заметки."""
+
+    def test_author_can_delete_own_note(self):
+        """Автор может удалить свою заметку."""
+        # Act -- отправляем запрос на удаление
+        response = self.client.post(self.delete_url)
+
+        # Assert -- оцениваем, что заметка удалена
+        self.assertIn(response.status_code,
+                      (HTTPStatus.OK, HTTPStatus.FOUND))
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+
+
+class TestNotAuthorCannotEdit(NotAuthorClientTestCase):
+    """Попытки редактирования чужой заметки."""
+
+    def test_not_author_cannot_edit_foreign_note(self):
+        """Другой пользователь не может редактировать чужую заметку."""
+        # Arrange -- готовим исходные данные чужой заметки
+        new_data = {'title': 'Взлом', 'text': 'Чужой текст', 'slug': 'chuzhoy'}
+        original = {'title': self.note.title, 'text': self.note.text}
+
+        # Act -- отправляем запрос на редактирование чужой заметки
+        response = self.client.post(self.edit_url, data=new_data)
+
+        # Assert -- оцениваем, что заметка не изменилась
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.title, original['title'])
+        self.assertEqual(self.note.text, original['text'])
+
+
+class TestNotAuthorCannotDelete(NotAuthorClientTestCase):
+    """Попытки удаления чужой заметки."""
+
+    def test_not_author_cannot_delete_foreign_note(self):
+        """Пользователь не может удалить чужую заметку."""
+        # Act -- отправляем запрос на удаление чужой заметки
+        response = self.client.post(self.delete_url)
+
+        # Assert -- оцениваем, что заметка не удалена
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())

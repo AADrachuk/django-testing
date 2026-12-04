@@ -1,90 +1,89 @@
 """Тесты доступности страниц."""
-import pytest  # type: ignore
 from http import HTTPStatus
+
 from django.urls import reverse  # type: ignore
 
-pytestmark = pytest.mark.django_db
+from tests.base import (  # type: ignore
+    AuthorClientTestCase,
+    BaseNoteTestCase,
+    NotAuthorClientTestCase,
+)
 
-PROTECTED_URLS = ['list_url', 'success_url', 'add_url',
-                  'detail_url', 'edit_url', 'delete_url']
-
-
-def test_home_available_for_anonymous(client):
-    """Главная страница доступна неавторизованному пользователю."""
-    # Act -- запрашиваем главную страницу
-    response = client.get(reverse('notes:home'))
-
-    # Assert -- оцениваем, что страница доступна
-    assert response.status_code == HTTPStatus.OK
+AUTH_PAGES = ['users:signup', 'users:login', 'users:logout']
+PUBLIC_PAGES = ['list_url', 'success_url', 'add_url']
+PRIVATE_PAGES = ['detail_url', 'edit_url', 'delete_url']
+PROTECTED_PAGES = PUBLIC_PAGES + PRIVATE_PAGES
 
 
-@pytest.mark.parametrize('url_fixture', ['list_url', 'success_url', 'add_url'])
-def test_auth_pages_available_for_user(client_user, url_fixture, request):
-    """Страницы доступны авторизованному пользователю."""
-    # Arrange -- готовим UTL для тестирования
-    url = request.getfixturevalue(url_fixture)
+class TestHome(BaseNoteTestCase):
+    """Главная страница."""
 
-    # Act -- запрашиваем страницу от имени авторизованного пользователя
-    response = client_user.get(url)
-
-    # Assert -- оцениваем, что страница доступна
-    assert response.status_code == HTTPStatus.OK
+    def test_home_available_for_anonymous(self):
+        """Главная страница доступна неавторизованному пользователю."""
+        response = self.client.get(self.home_url)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
 
 
-@pytest.mark.parametrize('url_fixture',
-                         ['detail_url', 'edit_url', 'delete_url'])
-def test_private_pages_only_for_author(author_client, url_fixture, request):
-    """Страницы заметки доступны только ее автору."""
-    # Arrange -- готовим URL для тестирования
-    url = request.getfixturevalue(url_fixture)
+class TestPagesForAuthenticatedUser(AuthorClientTestCase):
+    """Страницы, доступные любому авторизованному пользователю."""
 
-    # Act -- запрашиваем страницу от имени автора
-    response = author_client.get(url)
-
-    # Assert -- оцениваем, что страница доступна
-    assert response.status_code == HTTPStatus.OK
+    def test_auth_pages_available_for_user(self):
+        """Страницы списка, создания и успешного ответа доступны."""
+        for url_name in PUBLIC_PAGES:
+            with self.subTest(page=url_name):
+                url = getattr(self, url_name)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, HTTPStatus.OK)
 
 
-@pytest.mark.parametrize('url_fixture',
-                         ['detail_url', 'edit_url', 'delete_url'])
-def test_private_pages_forbidden_for_other_user(
-    not_author_client,
-    url_fixture,
-    request
-):
-    """Пользователь получает не получает доступа к страницам чужих заметок."""
-    # Arrange -- формируем URL чужой заметки
-    url = request.getfixturevalue(url_fixture)
+class TestPrivatePagesForAuthor(AuthorClientTestCase):
+    """Закрытые страницы доступны автору."""
 
-    # Act -- запрашиваем страницу от имени не автора
-    response = not_author_client.get(url)
-
-    # Assert -- оцениваем, что страница не доступна пользователю
-    assert response.status_code == HTTPStatus.NOT_FOUND
+    def test_private_pages_only_for_author(self):
+        """Страницы заметки доступны только ее автору."""
+        for url_name in PRIVATE_PAGES:
+            with self.subTest(page=url_name):
+                url = getattr(self, url_name)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, HTTPStatus.OK)
 
 
-@pytest.mark.parametrize('url_fixture', PROTECTED_URLS)
-def test_anonymous_redirects_to_login(client, login_url, url_fixture, request):
-    """Неавторизованный пользователь перенаправляется на страницу входа."""
-    # Arrange -- готовим URL страницы
-    url = request.getfixturevalue(url_fixture)
+class TestPrivatePagesForOtherUser(NotAuthorClientTestCase):
+    """Закрытые страницы недоступны чужому пользователю."""
 
-    # Act -- выполняем запрос от неавторизованного пользователя
-    response = client.get(url)
-
-    # Assert -- оцениваем, что происходит переадрессация
-    assert response.status_code == HTTPStatus.FOUND
-
-    # Assert -- оцениваем, что пользователь перенаправляется на страницу входа
-    assert response.url == f'{login_url}?next={url}'
+    def test_private_pages_forbidden_for_other_user(self):
+        """Пользователь не получает доступа к страницам чужих заметок."""
+        for url_name in PRIVATE_PAGES:
+            with self.subTest(page=url_name):
+                url = getattr(self, url_name)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
 
-@pytest.mark.parametrize('name',
-                         ['users:signup', 'users:login', 'users:logout'])
-def test_auth_pages_available_for_all(client, name):
-    """Страницы регистрации, входа и выхода доступны всем."""
-    # Act -- выполняем запрос к странице как неавторизованный пользователь
-    response = client.get(reverse(name))
+class TestAnonymousRedirectsToLogin(BaseNoteTestCase):
+    """Анонимный пользователь перенаправляется на страницу входа."""
 
-    # Assert -- оцениваем, что страница открывается / не принимает вызов
-    assert response.status_code in (200, 405)
+    def test_anonymous_redirects_to_login(self):
+        """Защищенные страницы перенаправляют на страницу входа."""
+        for url_name in PROTECTED_PAGES:
+            with self.subTest(page=url_name):
+                url = getattr(self, url_name)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, HTTPStatus.FOUND)
+                self.assertEqual(
+                    response.url,
+                    f'{self.login_url}?next={url}',
+                )
+
+
+class TestAuthPages(BaseNoteTestCase):
+    """Страницы аутентификации."""
+
+    def test_auth_pages_available_for_all(self):
+        """Регистрация, вход и выход открываются всем / не принимают GET."""
+        for name in AUTH_PAGES:
+            with self.subTest(page=name):
+                url = reverse(name)
+                response = self.client.get(url)
+                self.assertIn(response.status_code,
+                              (HTTPStatus.OK, HTTPStatus.METHOD_NOT_ALLOWED))

@@ -1,6 +1,5 @@
 """Тесты отображения списка новостей и комментариев."""
 import pytest  # type: ignore
-
 from django.conf import settings  # type: ignore
 
 from news.forms import CommentForm
@@ -33,14 +32,11 @@ def test_comments_chronological_order(client, comments, detail_url):
     """Комментарии на странице новости отображаются от старых к новым."""
     # Act -- выполняем запрос к странице новости
     response = client.get(detail_url)
-    rendered = response.content.decode(response.charset)
 
     # Assert -- комментарии идут от старых к новым
-    positions = [rendered.find(comment.text) for comment in comments]
-    assert all(
-        current < next_
-        for current, next_ in zip(positions, positions[1:])
-    )
+    page_comments = list(response.context['news'].comment_set.all())
+    dates = [comment.created for comment in page_comments]
+    assert dates == sorted(dates)
 
 
 def test_comment_form_not_available_for_anonymous(client, detail_url):
@@ -56,6 +52,9 @@ def test_comment_form_available_for_user(author_client, detail_url):
     """Форма комментария доступна авторизованному пользователью."""
     # Act -- запрашиваем форму как авторизованный пользователь
     response = author_client.get(detail_url)
+
+    # Assert -- оцениваем, что нет ошибки KeyError
+    assert 'form' in response.context
 
     # Assert -- форма комментария доступна пользователю
     assert isinstance(response.context['form'], CommentForm)
