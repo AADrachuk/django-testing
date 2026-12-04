@@ -17,7 +17,6 @@ PROTECTED_PAGES = PUBLIC_PAGES + PRIVATE_PAGES
 
 class TestHome(BaseNoteTestCase):
     """Главная страница."""
-
     def test_home_available_for_anonymous(self):
         """Главная страница доступна неавторизованному пользователю."""
         response = self.client.get(self.home_url)
@@ -26,7 +25,6 @@ class TestHome(BaseNoteTestCase):
 
 class TestPagesForAuthenticatedUser(AuthorClientTestCase):
     """Страницы, доступные любому авторизованному пользователю."""
-
     def test_auth_pages_available_for_user(self):
         """Страницы списка, создания и успешного ответа доступны."""
         for url_name in PUBLIC_PAGES:
@@ -38,7 +36,6 @@ class TestPagesForAuthenticatedUser(AuthorClientTestCase):
 
 class TestPrivatePagesForAuthor(AuthorClientTestCase):
     """Закрытые страницы доступны автору."""
-
     def test_private_pages_only_for_author(self):
         """Страницы заметки доступны только ее автору."""
         for url_name in PRIVATE_PAGES:
@@ -50,7 +47,6 @@ class TestPrivatePagesForAuthor(AuthorClientTestCase):
 
 class TestPrivatePagesForOtherUser(NotAuthorClientTestCase):
     """Закрытые страницы недоступны чужому пользователю."""
-
     def test_private_pages_forbidden_for_other_user(self):
         """Пользователь не получает доступа к страницам чужих заметок."""
         for url_name in PRIVATE_PAGES:
@@ -62,7 +58,6 @@ class TestPrivatePagesForOtherUser(NotAuthorClientTestCase):
 
 class TestAnonymousRedirectsToLogin(BaseNoteTestCase):
     """Анонимный пользователь перенаправляется на страницу входа."""
-
     def test_anonymous_redirects_to_login(self):
         """Защищенные страницы перенаправляют на страницу входа."""
         for url_name in PROTECTED_PAGES:
@@ -78,7 +73,6 @@ class TestAnonymousRedirectsToLogin(BaseNoteTestCase):
 
 class TestAuthPages(BaseNoteTestCase):
     """Страницы аутентификации."""
-
     def test_auth_pages_available_for_all(self):
         """Регистрация, вход и выход открываются всем / не принимают GET."""
         for name in AUTH_PAGES:

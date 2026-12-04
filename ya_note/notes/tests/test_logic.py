@@ -16,7 +16,6 @@ NEW_NOTE_TITLE = 'Новая заметка'
 
 class NoteLogicTestCase(AuthorClientTestCase):
     """Базовый класс логики."""
-
     def setUp(self):
         super().setUp()
         # создаем новый словарь для теста
@@ -29,7 +28,6 @@ class NoteLogicTestCase(AuthorClientTestCase):
 
 class TestCreateNote(NoteLogicTestCase):
     """Создание заметки."""
-
     def test_user_can_create_note(self):
         """Авторизованный пользователь может создать заметку."""
         # Arrange -- считаем количество заметок до создания
@@ -48,7 +46,6 @@ class TestCreateNote(NoteLogicTestCase):
 
 class TestAnonymousCreateNote(BaseNoteTestCase):
     """Попытка создания заметки анонимом."""
-
     def test_anonymous_cannot_create_note(self):
         """Неавторизованный пользователь не может создать заметку."""
         # Arrange -- считаем количество заметок до теста
@@ -69,7 +66,6 @@ class TestAnonymousCreateNote(BaseNoteTestCase):
 
 class TestDuplicateSlug(NoteLogicTestCase):
     """Дубликаты slug."""
-
     def test_duplicate_slug_not_allowed(self):
         """Нельзя создать две заметки с одинаковым slug."""
         # Arrange -- готовим форму с занятым slug
@@ -86,7 +82,6 @@ class TestDuplicateSlug(NoteLogicTestCase):
 
 class TestSlugGeneration(NoteLogicTestCase):
     """Автогенерация slug."""
-
     def test_slug_is_generated_automatically(self):
         """Slug формируется автоматически, если не заполнен в форме."""
         # Arrange -- готовим пустой slug и текстовый заголовок
@@ -106,7 +101,6 @@ class TestSlugGeneration(NoteLogicTestCase):
 
 class TestEditOwnNote(NoteLogicTestCase):
     """Редактирование своей заметки."""
-
     def test_author_can_edit_own_note(self):
         """Автор может редактировать свою заметку."""
         # Arrange -- готовим скорректированный текст
@@ -124,7 +118,6 @@ class TestEditOwnNote(NoteLogicTestCase):
 
 class TestDeleteOwnNote(NoteLogicTestCase):
     """Удаление своей заметки."""
-
     def test_author_can_delete_own_note(self):
         """Автор может удалить свою заметку."""
         # Act -- отправляем запрос на удаление
@@ -138,7 +131,6 @@ class TestDeleteOwnNote(NoteLogicTestCase):
 
 class TestNotAuthorCannotEdit(NotAuthorClientTestCase):
     """Попытки редактирования чужой заметки."""
-
     def test_not_author_cannot_edit_foreign_note(self):
         """Другой пользователь не может редактировать чужую заметку."""
         # Arrange -- готовим исходные данные чужой заметки
@@ -157,7 +149,6 @@ class TestNotAuthorCannotEdit(NotAuthorClientTestCase):
 
 class TestNotAuthorCannotDelete(NotAuthorClientTestCase):
     """Попытки удаления чужой заметки."""
-
     def test_not_author_cannot_delete_foreign_note(self):
         """Пользователь не может удалить чужую заметку."""
         # Act -- отправляем запрос на удаление чужой заметки

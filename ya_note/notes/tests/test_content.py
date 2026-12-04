@@ -7,7 +7,6 @@ from tests.base import (  # type: ignore
 
 class TestNoteInList(AuthorClientTestCase):
     """Список заметок от имени автора."""
-
     def test_note_in_object_list(self):
         """Заметка автора передается в общий список заметок."""
         # Act -- запрашиваем список заметок
@@ -20,7 +19,6 @@ class TestNoteInList(AuthorClientTestCase):
 
 class TestOtherUsersNotesNotInList(NotAuthorClientTestCase):
     """Список заметок от имени другого пользователя."""
-
     def test_other_users_notes_not_in_list(self):
         """В список не попадают чужие заметки."""
         # Act -- запрашиваем список заметок
@@ -33,7 +31,6 @@ class TestOtherUsersNotesNotInList(NotAuthorClientTestCase):
 
 class TestFormOnAddPage(AuthorClientTestCase):
     """Страница создания заметки."""
-
     def test_form_on_add_page(self):
         """Форма передаётся на страницу создания заметки."""
         # Act -- запрашиваем страницу добавления заметки
@@ -45,7 +42,6 @@ class TestFormOnAddPage(AuthorClientTestCase):
 
 class TestFormOnEditPage(AuthorClientTestCase):
     """Страница редактирования заметки."""
-
     def test_form_on_edit_page(self):
         """Форма передаётся на страницу редактирования заметки."""
         # Act -- запрашиваем страницу редактирования заметки
