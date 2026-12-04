@@ -1,5 +1,5 @@
 """Тесты отображения списка заметок."""
-from tests.base import (  # type: ignore
+from notes.tests.base import (  # type: ignore
     AuthorClientTestCase,
     NotAuthorClientTestCase,
 )

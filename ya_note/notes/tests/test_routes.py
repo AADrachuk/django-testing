@@ -3,7 +3,7 @@ from http import HTTPStatus
 
 from django.urls import reverse  # type: ignore
 
-from tests.base import (  # type: ignore
+from notes.tests.base import (  # type: ignore
     AuthorClientTestCase,
     BaseNoteTestCase,
     NotAuthorClientTestCase,

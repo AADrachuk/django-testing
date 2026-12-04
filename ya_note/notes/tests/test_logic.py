@@ -4,7 +4,7 @@ from http import HTTPStatus
 from pytils.translit import slugify  # type: ignore
 
 from notes.models import Note
-from tests.base import (  # type: ignore
+from notes.tests.base import (  # type: ignore
     AuthorClientTestCase,
     BaseNoteTestCase,
     NotAuthorClientTestCase,
