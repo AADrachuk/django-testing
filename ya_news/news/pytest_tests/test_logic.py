@@ -109,7 +109,6 @@ def test_author_can_delete_own_comment(
         detail_url
 ):
     """Автор комментария может его удалить."""
-
     # Act -- удаляем комментарий
     response = author_client.post(delete_url)
 
