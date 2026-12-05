@@ -1,6 +1,6 @@
 """Базовые классы для тестов приложения notes."""
 from django.contrib.auth import get_user_model  # type: ignore
-from django.test import TestCase  # type: ignore
+from django.test import Client, TestCase  # type: ignore
 from django.urls import reverse  # type: ignore
 
 from notes.models import Note  # type: ignore
@@ -10,6 +10,7 @@ SLUG = 'zametka'
 
 class BaseNoteTestCase(TestCase):
     """Базовый класс тестов."""
+
     @classmethod
     def setUpTestData(cls):
         """Создаем общие для всех тестов данные класса."""
@@ -36,13 +37,21 @@ class BaseNoteTestCase(TestCase):
 
 class AuthorClientTestCase(BaseNoteTestCase):
     """Тесты от имени автора."""
-    def setUp(self):
+
+    @classmethod
+    def setUpTestData(cls):
         """Каждый тест стартует залогиненным автором."""
-        self.client.force_login(self.author)
+        super().setUpTestData()
+        cls.author_client = Client()
+        cls.author_client.force_login(cls.author)
 
 
 class NotAuthorClientTestCase(BaseNoteTestCase):
     """Тесты от имени другого пользователя."""
-    def setUp(self):
+
+    @classmethod
+    def setUpTestData(cls):
         """Каждый тест стартует залогиненным неавтором."""
-        self.client.force_login(self.not_author)
+        super().setUpTestData()
+        cls.not_author_client = Client()
+        cls.not_author_client.force_login(cls.not_author)

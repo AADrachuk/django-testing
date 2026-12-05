@@ -1,12 +1,13 @@
 """Набор фикстур для тестов приложения news."""
 import datetime  # type: ignore
 
+from django.conf import settings  # type: ignore
 from django.test import Client  # type: ignore
 from django.urls import reverse  # type: ignore
 from django.utils import timezone  # type: ignore
+
 import pytest  # type: ignore
 
-from django.conf import settings  # type: ignore
 from news.models import Comment, News
 
 
@@ -96,20 +97,17 @@ def logout_url():
 @pytest.fixture
 def news_list():
     count = settings.NEWS_COUNT_ON_HOME_PAGE + 1
-    return [
+    for index in range(count):
         News.objects.create(
             title=f'Новость {index + 1}',
             text=f'Текст новости {index + 1}',
             date=timezone.now() - datetime.timedelta(days=index),
         )
-        for index in range(count)
-    ]
 
 
 @pytest.fixture
 def comments(news, author):
     base = timezone.now() - datetime.timedelta(minutes=6)
-    comments_list = []
     for i in range(3):
         comment = Comment.objects.create(
             news=news,
@@ -119,15 +117,8 @@ def comments(news, author):
         Comment.objects.filter(pk=comment.pk).update(
             created=base + datetime.timedelta(minutes=i * 2),
         )
-        comments_list.append(comment)
-    return comments_list
 
 
 @pytest.fixture
 def anonymous_redirect_url(login_url, detail_url):
     return f'{login_url}?next={detail_url}'
-
-
-@pytest.fixture
-def comment_url(request, comment):
-    return reverse(f'news:{request.param}', args=[comment.pk])

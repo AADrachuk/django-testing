@@ -1,5 +1,6 @@
 """Тесты логики работы приложения."""
 from http import HTTPStatus
+
 import pytest  # type: ignore
 
 from conftest import TEST_COMMENT_TEXT, SUCCESS_TEXT  # type: ignore
@@ -123,18 +124,21 @@ def test_author_can_delete_own_comment(
 
 
 @pytest.mark.parametrize(
-    'comment_url',
-    ['edit', 'delete'],
-    indirect=True,
+    'url_fixture',
+    ['edit_url', 'delete_url'],
 )
 def test_user_cannot_edit_foreign_comment(
     reader_client,
     comment,
-    comment_url,
+    url_fixture,
+    request
 ):
     """Читатель не может редактировать и удалять чужие комментарии."""
+    # Arrange -- готовим URL
+    url = request.getfixturevalue(url_fixture)
+
     # Act -- пытаемся выполнить действие от читателя
-    response = reader_client.post(comment_url, {'text': SUCCESS_TEXT})
+    response = reader_client.post(url, {'text': SUCCESS_TEXT})
 
     # Assert -- сервер вернул 404
     assert response.status_code == HTTPStatus.NOT_FOUND
